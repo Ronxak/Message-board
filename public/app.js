@@ -9,6 +9,8 @@ async function api(method, url, body) {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body),
+  }).catch(() => {
+    throw new Error('Cannot reach the server. Start it with "npm start" and open http://localhost:3000');
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);

@@ -20,7 +20,8 @@
     article p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
     article form { margin: 8px 0 0; }
     ul { list-style: none; margin: 0; padding-left: 12px; border-left: 2px solid var(--line); }
-    .meta, .empty { color: #888; font-size: .9rem; }
+    .meta, .empty, .hint { color: #888; font-size: .9rem; }
+    .hint { flex-basis: 100%; }
     #error { color: #dc2626; margin: 0 0 16px; }
     #error:empty, [hidden] { display: none !important; }
   </style>
@@ -35,10 +36,14 @@
 
   <!-- shown when logged out -->
   <form id="auth-form">
-    <input name="username" placeholder="Username" autocomplete="username" required>
-    <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <input name="username" placeholder="Username" autocomplete="username" required
+           minlength="3" maxlength="30" pattern="\w+" title="3-30 letters, numbers or _">
+    <input name="password" type="password" placeholder="Password" autocomplete="current-password" required
+           minlength="6" title="At least 6 characters">
     <button value="login">Log in</button>
     <button value="register">Sign up</button>
+    <small class="hint">New here? Pick a username (3-30 letters, numbers or _) and a password
+      (6+ characters), then click Sign up.</small>
   </form>
 
   <!-- shown when logged in -->
