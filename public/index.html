@@ -4,56 +4,97 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Message Board</title>
-  <style>
-    :root { color-scheme: light dark; --accent: #2563eb; --line: #8884; }
-    * { box-sizing: border-box; }
-    body { max-width: 620px; margin: 40px auto; padding: 0 16px; font: 16px/1.5 system-ui, sans-serif; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    h1 { font-size: 1.4rem; margin: 0; }
-    form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    input, textarea, button { font: inherit; padding: 8px 12px; border-radius: 6px; }
-    input, textarea { flex: 1 1 140px; min-width: 0; border: 1px solid var(--line); background: transparent; color: inherit; }
-    textarea { resize: vertical; }
-    button { border: 0; background: var(--accent); color: #fff; cursor: pointer; }
-    button.link { background: none; color: var(--accent); padding: 0 4px; }
-    article { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
-    article p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
-    article form { margin: 8px 0 0; }
-    ul { list-style: none; margin: 0; padding-left: 12px; border-left: 2px solid var(--line); }
-    .meta, .empty, .hint { color: #888; font-size: .9rem; }
-    .hint { flex-basis: 100%; }
-    #error { color: #dc2626; margin: 0 0 16px; }
-    #error:empty, [hidden] { display: none !important; }
-  </style>
+  <meta name="description" content="A tiny social board built with Express, Sequelize and JWT auth.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
 </head>
 <body>
-  <header>
-    <h1>Message Board</h1>
-    <div id="user-bar" hidden>@<b id="me"></b> <button id="logout" class="link">Log out</button></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        Message Board
+      </a>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search posts..." aria-label="Search posts">
+      </label>
+      <div class="actions">
+        <button class="icon-btn" data-action="theme" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <div id="user-chip" class="user-chip" hidden>
+          <span id="me-avatar"></span>
+          <span id="me-name"></span>
+          <button class="ghost small" data-action="logout">Log out</button>
+        </div>
+      </div>
+    </div>
   </header>
 
-  <p id="error" role="alert"></p>
+  <div class="layout">
+    <main>
+      <!-- Logged out: welcome + log in / sign up -->
+      <section id="welcome" class="card welcome">
+        <span class="eyebrow">Express · Sequelize · JWT</span>
+        <h1>Share what's on your <span class="gradient-text">mind</span>.</h1>
+        <p class="muted">Post updates, reply to classmates and see who's most active. Joining takes seconds.</p>
+        <div class="tabs">
+          <button type="button" class="tab" data-action="mode" data-mode="login">Log in</button>
+          <button type="button" class="tab" data-action="mode" data-mode="register">Sign up</button>
+        </div>
+        <form id="auth-form" class="auth-form" data-form="auth">
+          <input name="username" placeholder="Username" autocomplete="username" required
+                 minlength="3" maxlength="30" pattern="\w+" title="3-30 letters, numbers or _">
+          <input name="password" type="password" placeholder="Password" autocomplete="current-password" required
+                 minlength="6" title="At least 6 characters">
+          <button id="auth-submit" class="primary">Log in</button>
+        </form>
+        <p id="auth-hint" class="hint">Username: 3-30 letters, numbers or _ · Password: 6+ characters</p>
+      </section>
 
-  <!-- shown when logged out -->
-  <form id="auth-form">
-    <input name="username" placeholder="Username" autocomplete="username" required
-           minlength="3" maxlength="30" pattern="\w+" title="3-30 letters, numbers or _">
-    <input name="password" type="password" placeholder="Password" autocomplete="current-password" required
-           minlength="6" title="At least 6 characters">
-    <button value="login">Log in</button>
-    <button value="register">Sign up</button>
-    <small class="hint">New here? Pick a username (3-30 letters, numbers or _) and a password
-      (6+ characters), then click Sign up.</small>
-  </form>
+      <!-- Logged in: write a post -->
+      <form id="composer" class="card composer" data-form="post" hidden>
+        <div class="composer-row">
+          <span id="composer-avatar"></span>
+          <textarea name="body" maxlength="500" placeholder="What's on your mind?" required aria-label="New post"></textarea>
+        </div>
+        <div class="composer-foot">
+          <span class="hint">Ctrl / ⌘ + Enter to post</span>
+          <span id="counter" class="counter">0 / 500</span>
+          <button class="primary">Post</button>
+        </div>
+      </form>
 
-  <!-- shown when logged in -->
-  <form id="post-form" hidden>
-    <textarea name="body" rows="2" maxlength="500" placeholder="What's on your mind?" required></textarea>
-    <button>Post</button>
-  </form>
+      <div id="filter" class="filter" hidden></div>
+      <div id="feed" class="feed"></div>
+    </main>
 
-  <main id="feed"></main>
+    <aside class="sidebar">
+      <section class="card">
+        <h2>Board stats</h2>
+        <div class="stats">
+          <div><strong id="stat-users">0</strong><span>members</span></div>
+          <div><strong id="stat-posts">0</strong><span>posts</span></div>
+          <div><strong id="stat-comments">0</strong><span>comments</span></div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Top posters</h2>
+        <ol id="leaders" class="leaders"></ol>
+      </section>
+      <section class="card">
+        <h2>Built with</h2>
+        <div class="badges">
+          <span>Node.js</span><span>Express 5</span><span>Sequelize ORM</span><span>SQLite</span>
+          <span>JWT</span><span>bcrypt</span><span>Helmet</span><span>Vanilla JS</span>
+        </div>
+      </section>
+    </aside>
+  </div>
 
+  <div id="toasts" class="toasts" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
 </html>

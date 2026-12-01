@@ -1,10 +1,11 @@
 const path = require('path');
+const bcrypt = require('bcryptjs');
 const { Sequelize, DataTypes } = require('sequelize');
 
-// SQLite database stored in a local file (created automatically)
+// SQLite database stored in a local file (tests use DB_FILE=:memory:)
 const sequelize = new Sequelize({
   dialect: 'sqlite',
-  storage: path.join(__dirname, 'database.sqlite'),
+  storage: process.env.DB_FILE || path.join(__dirname, 'database.sqlite'),
   logging: false,
 });
 
@@ -15,24 +16,58 @@ const text = (max, label) => ({
   validate: { len: { args: [1, max], msg: `${label} must be 1-${max} characters` } },
 });
 
-const User = sequelize.define('User', {
-  username: {
-    type: DataTypes.STRING,
-    allowNull: false,
-    unique: { msg: 'Username already taken' },
-    validate: {
-      len: { args: [3, 30], msg: 'Username must be 3-30 characters' },
-      is: { args: /^\w+$/, msg: 'Username can only use letters, numbers and _' },
+// ---------- Users ----------
+const User = sequelize.define(
+  'User',
+  {
+    username: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      unique: { msg: 'Username already taken' },
+      validate: {
+        len: { args: [3, 30], msg: 'Username must be 3-30 characters' },
+        is: { args: /^\w+$/, msg: 'Username can only use letters, numbers and _' },
+      },
+    },
+    // VIRTUAL = not a database column. The plain password only lives in memory.
+    password: {
+      type: DataTypes.VIRTUAL,
+      validate: { len: { args: [6, 100], msg: 'Password must be at least 6 characters' } },
+    },
+    passwordHash: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: { notNull: { msg: 'Password is required' } },
     },
   },
-  passwordHash: { type: DataTypes.STRING, allowNull: false },
-});
+  {
+    hooks: {
+      // Model hook: hash the password before the user is validated and saved
+      async beforeValidate(user) {
+        if (user.password) user.passwordHash = await bcrypt.hash(user.password, 10);
+      },
+    },
+  },
+);
 
+// Instance method: does a login attempt match the stored hash?
+User.prototype.checkPassword = function (password) {
+  return bcrypt.compare(password, this.passwordHash);
+};
+
+// Never send the password (or its hash) to the browser
+User.prototype.toJSON = function () {
+  const { password, passwordHash, ...safe } = this.get();
+  return safe;
+};
+
+// ---------- Posts & Comments ----------
 const Post = sequelize.define('Post', { body: text(500, 'Post') });
 
 const Comment = sequelize.define('Comment', { body: text(300, 'Comment') });
 
-// Relationships: users write posts and comments; posts have comments.
+// ---------- Relationships ----------
+// User 1-* Post, User 1-* Comment, Post 1-* Comment.
 // Deleting a post also deletes its comments (ON DELETE CASCADE).
 const required = () => ({ foreignKey: { allowNull: false }, onDelete: 'CASCADE' });
 User.hasMany(Post, required());
