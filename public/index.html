@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Message Board</title>
+  <style>
+    :root { color-scheme: light dark; --accent: #2563eb; --line: #8884; }
+    * { box-sizing: border-box; }
+    body { max-width: 620px; margin: 40px auto; padding: 0 16px; font: 16px/1.5 system-ui, sans-serif; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    h1 { font-size: 1.4rem; margin: 0; }
+    form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    input, textarea, button { font: inherit; padding: 8px 12px; border-radius: 6px; }
+    input, textarea { flex: 1 1 140px; min-width: 0; border: 1px solid var(--line); background: transparent; color: inherit; }
+    textarea { resize: vertical; }
+    button { border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+    button.link { background: none; color: var(--accent); padding: 0 4px; }
+    article { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+    article p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    article form { margin: 8px 0 0; }
+    ul { list-style: none; margin: 0; padding-left: 12px; border-left: 2px solid var(--line); }
+    .meta, .empty { color: #888; font-size: .9rem; }
+    #error { color: #dc2626; margin: 0 0 16px; }
+    #error:empty, [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Message Board</h1>
+    <div id="user-bar" hidden>@<b id="me"></b> <button id="logout" class="link">Log out</button></div>
+  </header>
+
+  <p id="error" role="alert"></p>
+
+  <!-- shown when logged out -->
+  <form id="auth-form">
+    <input name="username" placeholder="Username" autocomplete="username" required>
+    <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button value="login">Log in</button>
+    <button value="register">Sign up</button>
+  </form>
+
+  <!-- shown when logged in -->
+  <form id="post-form" hidden>
+    <textarea name="body" rows="2" maxlength="500" placeholder="What's on your mind?" required></textarea>
+    <button>Post</button>
+  </form>
+
+  <main id="feed"></main>
+
+  <script src="app.js"></script>
+</body>
+</html>
