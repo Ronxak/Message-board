@@ -48,10 +48,10 @@
           <input name="username" placeholder="Username" autocomplete="username" required
                  minlength="3" maxlength="30" pattern="\w+" title="3-30 letters, numbers or _">
           <input name="password" type="password" placeholder="Password" autocomplete="current-password" required
-                 minlength="6" title="At least 6 characters">
+                 minlength="6" maxlength="72" title="6-72 characters">
           <button id="auth-submit" class="primary">Log in</button>
         </form>
-        <p id="auth-hint" class="hint">Username: 3-30 letters, numbers or _ · Password: 6+ characters</p>
+        <p id="auth-hint" class="hint">Username: 3-30 letters, numbers or _ · Password: 6-72 characters</p>
       </section>
 
       <!-- Logged in: write a post -->

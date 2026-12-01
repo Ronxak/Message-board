@@ -30,9 +30,10 @@ const User = sequelize.define(
       },
     },
     // VIRTUAL = not a database column. The plain password only lives in memory.
+    // Max 72 characters because bcrypt ignores anything after that.
     password: {
       type: DataTypes.VIRTUAL,
-      validate: { len: { args: [6, 100], msg: 'Password must be at least 6 characters' } },
+      validate: { len: { args: [6, 72], msg: 'Password must be 6-72 characters' } },
     },
     passwordHash: {
       type: DataTypes.STRING,

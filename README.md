@@ -11,7 +11,7 @@ A full stack social board. Users sign up, log in, write posts, reply to each oth
 - Log in / sign up card, live character counter, Ctrl/⌘ + Enter to post
 - Inline post editing, two-click delete confirmation, toast notifications
 - Search posts, click any username to see only their posts
-- Live stats (members, posts, comments) and a top-posters leaderboard
+- Live stats (members, posts, comments; refreshed every 30 seconds) and a top-posters leaderboard
 - Colorful generated avatars and relative timestamps ("5 minutes ago")
 
 **Backend**
@@ -40,7 +40,7 @@ After seeding, you can log in as `alice`, `bob` or `chen` with the password `pas
 Optional settings go in a `.env` file (see [`.env.example`](.env.example)):
 
 - `PORT`: port to listen on (default `3000`)
-- `JWT_SECRET`: secret used to sign login tokens. If not set, a random secret is generated at startup, so users are logged out whenever the server restarts.
+- `JWT_SECRET`: secret used to sign login tokens. If empty or not set, a random secret is generated at startup, so users are logged out whenever the server restarts.
 
 ## Tests
 
@@ -91,12 +91,12 @@ Request bodies are JSON, for example `{ "username": "alice", "password": "secret
 
 ## How authentication works
 
-1. On sign up, the User model's hook hashes the password with bcrypt. Only the hash is stored.
+1. On sign up, the username is lowercased (so `Alice` and `alice` are the same account) and the User model's hook hashes the password with bcrypt. Only the hash is stored. Passwords can be 6-72 characters, because bcrypt ignores anything after 72.
 2. On log in, `user.checkPassword()` compares the password with the hash, and the server signs a JWT (valid for 7 days).
 3. The JWT is sent back in an `httpOnly`, `sameSite` cookie, so browser JavaScript can't read it.
 4. The `requireAuth` middleware ([`middleware/auth.js`](middleware/auth.js)) verifies the token on protected routes and sets `req.user`.
 5. Edit and delete routes also check that `req.user` is the author, and respond with `403` otherwise.
-6. Log in and sign up are rate limited (20 attempts per 15 minutes per IP) to slow down password guessing.
+6. Log in and sign up are rate limited (20 failed attempts per 15 minutes per IP) to slow down password guessing.
 
 ## Project structure
 
@@ -109,6 +109,7 @@ middleware/logger.js   Logs each API request with status and response time
 routes/auth.js         register, login, logout, me
 routes/posts.js        posts (create, read, update, delete, search) and comments
 routes/stats.js        board stats and top posters
-public/                frontend: index.html, style.css, app.js, theme.js
+public/                frontend: index.html, style.css, app.js, theme.js, favicon.svg
 test/api.test.js       automated API tests (npm test)
+.env.example           optional settings (PORT, JWT_SECRET)
 ```

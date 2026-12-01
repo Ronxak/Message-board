@@ -47,7 +47,9 @@ test('sign up validates input', async () => {
   assert.equal((await guest('POST', '/api/auth/register', { username: 'a!', password: 'secret123' })).status, 400);
   const res = await guest('POST', '/api/auth/register', { username: 'alice', password: '123' });
   assert.equal(res.status, 400);
-  assert.match(res.body.error, /at least 6/);
+  assert.match(res.body.error, /6-72/);
+  // bcrypt ignores everything after 72 characters, so longer passwords are rejected
+  assert.equal((await guest('POST', '/api/auth/register', { username: 'alice', password: 'x'.repeat(73) })).status, 400);
 });
 
 test('sign up and log in', async () => {
@@ -57,6 +59,7 @@ test('sign up and log in', async () => {
   assert.equal(res.body.passwordHash, undefined, 'the hash must never be sent');
 
   assert.equal((await bob('POST', '/api/auth/register', { username: 'alice', password: 'secret123' })).status, 409);
+  assert.equal((await bob('POST', '/api/auth/register', { username: 'ALICE', password: 'secret123' })).status, 409);
   assert.equal((await bob('POST', '/api/auth/register', { username: 'bob', password: 'hunter22' })).status, 201);
   assert.equal((await bob('POST', '/api/auth/login', { username: 'bob', password: 'wrong-pass' })).status, 401);
   assert.equal((await bob('POST', '/api/auth/login', { username: 'bob', password: 'hunter22' })).status, 200);

@@ -24,6 +24,12 @@ async function api(method, url, body) {
     throw new Error('Cannot reach the server. Start it with "npm start" and open http://localhost:3000');
   });
   const data = await res.json().catch(() => null);
+  if (res.status === 401 && state.me) {
+    // our login expired (e.g. the server restarted): switch to the logged-out view
+    state.me = null;
+    renderAuth();
+    renderFeed();
+  }
   if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
   return data;
 }
@@ -175,12 +181,16 @@ function commentHtml(c, post) {
 }
 
 // ---------- loading data ----------
+let feedRequest = 0; // only the newest feed request may update the page
 async function loadFeed() {
+  const request = ++feedRequest;
   const params = new URLSearchParams();
   if (state.search) params.set('search', state.search);
   if (state.user) params.set('user', state.user);
   const query = params.toString();
-  state.posts = await api('GET', query ? `/api/posts?${query}` : '/api/posts');
+  const posts = await api('GET', query ? `/api/posts?${query}` : '/api/posts');
+  if (request !== feedRequest) return; // a newer search/filter started meanwhile
+  state.posts = posts;
   renderFeed();
 }
 
@@ -338,7 +348,8 @@ handle(async () => {
   await refresh();
 })();
 
-// Keep "5 minutes ago" labels fresh without re-drawing the page
+// Every 30 seconds: refresh the "5 minutes ago" labels and the board stats
 setInterval(() => {
   document.querySelectorAll('time[datetime]').forEach((t) => (t.textContent = timeAgo(t.dateTime)));
+  loadStats().catch(() => {}); // ignore if the server is briefly unreachable
 }, 30000);

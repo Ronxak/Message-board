@@ -5,18 +5,21 @@ const { signToken, currentUser } = require('../middleware/auth');
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
-// Brute-force protection: max 20 login/sign-up attempts per IP every 15 minutes
+// Brute-force protection: max 20 failed login/sign-up attempts per IP every 15 minutes.
+// Successful requests don't count, so classmates on one network don't block each other.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
+  skipSuccessfulRequests: true,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: { error: 'Too many attempts. Please wait 15 minutes and try again.' },
 });
 
-// Read { username, password } from the request body as strings
+// Read { username, password } from the request body as strings.
+// Usernames are lowercased, so "Alice" and "alice" are the same account.
 const credentials = (body = {}) => ({
-  username: String(body.username ?? '').trim(),
+  username: String(body.username ?? '').trim().toLowerCase(),
   password: String(body.password ?? ''),
 });
 
